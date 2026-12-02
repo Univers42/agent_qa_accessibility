@@ -120,7 +120,11 @@ for (const p of pages) {
       for (let y = 0; y < total; y += 800) {
         await page.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), y); await page.waitForTimeout(80);
         const boxes = await page.evaluate(new Function(`${path}
-          return [...document.querySelectorAll('a[href],button,input,select,textarea,summary,[role="button"],[role="tab"]')].filter(e => e.checkVisibility() && !e.closest('[hidden],dialog:not([open])')).map(e => { const r = e.getBoundingClientRect(); return { p: path(e), name: (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 40), text: !!e.textContent.trim(), r: [r.left, r.top, r.width, r.height] }; }).filter(b => b.r[2] >= 6 && b.r[3] >= 6 && b.r[1] >= 0 && b.r[1] + b.r[3] <= innerHeight && b.r[0] >= 0 && b.r[0] + b.r[2] <= innerWidth);`));
+          return [...document.querySelectorAll('a[href],button,input,select,textarea,summary,[role="button"],[role="tab"]')].filter(e => e.checkVisibility() && !e.closest('[hidden],dialog:not([open])')).map(e => { const r = e.getBoundingClientRect(); let x0 = r.left, y0 = r.top, x1 = r.right, y1 = r.bottom;
+            // Only the part not clipped by a scrolling or clipping ancestor counts (a tile scrolled out of its row is not "invisible").
+            for (let n = e.parentElement; n && n !== document.body; n = n.parentElement) { const c = getComputedStyle(n); if (c.overflowX !== 'visible' || c.overflowY !== 'visible') { const q = n.getBoundingClientRect(); x0 = Math.max(x0, q.left); y0 = Math.max(y0, q.top); x1 = Math.min(x1, q.right); y1 = Math.min(y1, q.bottom); } }
+            const shown = Math.max(0, x1 - x0) * Math.max(0, y1 - y0) / Math.max(1, r.width * r.height);
+            return { p: path(e), name: (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 40), text: !!e.textContent.trim(), shown, r: [r.left, r.top, r.width, r.height] }; }).filter(b => b.shown > 0.9).filter(b => b.r[2] >= 6 && b.r[3] >= 6 && b.r[1] >= 0 && b.r[1] + b.r[3] <= innerHeight && b.r[0] >= 0 && b.r[0] + b.r[2] <= innerWidth);`));
         if (!boxes.length) continue;
         const shot = PNG.sync.read(await page.screenshot({ animations: 'disabled' }));
         for (const b of boxes) {

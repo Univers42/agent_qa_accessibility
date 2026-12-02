@@ -8,6 +8,7 @@
 //   HTML_CodeSniffer 2.5  WCAG2AA standard, errors only (warnings and notices need a person)
 //   IBM Equal Access 4.0  WCAG 2.1 A+AA rule set, violations only
 //   W3C Nu validator      RGAA 8.2: validity of the *generated* source (DOM after scripts ran)
+//   Chrome Issues         DevTools Issues panel via CDP (Audits domain), Chrome only
 // Lighthouse runs separately (lighthouse.mjs). None of these replaces the manual RGAA tests: see the audit grid.
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
@@ -42,6 +43,13 @@ for (const p of pages) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
+  // Chrome's own checks (DevTools > Issues): missing labels, form-field ids, low contrast, deprecated ARIA, CSP…
+  const issues = [];
+  if (which !== 'firefox') {
+    const cdp = await ctx.newCDPSession(page);
+    cdp.on('Audits.issueAdded', ({ issue }) => { const d = issue.details || {}; const k = Object.keys(d)[0]; issues.push(issue.code + (k && d[k].violatingNodeAttribute ? ' ' + d[k].violatingNodeAttribute : '') + (k && d[k].violationType ? ' ' + d[k].violationType : '') + (k && d[k].errorType ? ' ' + d[k].errorType : '')); });
+    await cdp.send('Audits.enable');
+  }
   const url = base + (p === 'index' ? 'index.html' : p + '.html');
   await page.goto(url, { waitUntil: 'load' });
   await page.waitForTimeout(1500);
@@ -51,7 +59,7 @@ for (const p of pages) {
     scrollTo(0, document.documentElement.scrollHeight); await new Promise(r => setTimeout(r, 400)); scrollTo(0, 0);
   });
   await page.waitForTimeout(1200);
-  const r = { url, errors };
+  const r = { url, errors, chromeIssues: issues };
 
   await page.addScriptTag({ path: axePath });
   r.axe = await page.evaluate(async () => {
@@ -103,6 +111,6 @@ for (const p of pages) {
 }
 
 writeFileSync(join(out, `audit-${which}-${W}.json`), JSON.stringify(report, null, 1));
-const rows = pages.map(p => { const r = report.pages[p]; return [p, r.axe.violations.reduce((a, v) => a + v.nodes.length, 0) + ` (${r.axe.violations.length} rules)`, r.htmlcs.errors.length, r.ibm.violations.length, r.vnu.errors.length, r.errors.length]; });
-console.log(`${which} ${W}x${H}\npage            axe-nodes(rules)  htmlcs  ibm  nu-errors  js-errors`);
-rows.forEach(r => console.log(r[0].padEnd(16) + String(r[1]).padEnd(18) + String(r[2]).padEnd(8) + String(r[3]).padEnd(5) + String(r[4]).padEnd(11) + r[5]));
+const rows = pages.map(p => { const r = report.pages[p]; return [p, r.axe.violations.reduce((a, v) => a + v.nodes.length, 0) + ` (${r.axe.violations.length} rules)`, r.htmlcs.errors.length, r.ibm.violations.length, r.vnu.errors.length, r.errors.length, r.chromeIssues.length]; });
+console.log(`${which} ${W}x${H}\npage            axe-nodes(rules)  htmlcs  ibm  nu-errors  js-errors  chrome-issues`);
+rows.forEach(r => console.log(r[0].padEnd(16) + String(r[1]).padEnd(18) + String(r[2]).padEnd(8) + String(r[3]).padEnd(5) + String(r[4]).padEnd(11) + String(r[5]).padEnd(11) + r[6]));

@@ -19,9 +19,12 @@ python3 -m http.server 4400 --bind 127.0.0.1 --directory <site>   # serve the si
 B=http://127.0.0.1:4400/ P=index,contact,accessibility,sitemap
 node tools/audit.mjs      --base $B --pages $P --out out/base
 node tools/contrast.mjs   --base $B --pages $P --out out/base --width 390 --height 844
+node tools/contrast.mjs   --base $B --pages $P --out out/base --states 1
+node tools/nontext.mjs    --base $B --pages $P --out out/base
 node tools/keyboard.mjs   --base $B --pages $P --out out/base
 node tools/modes.mjs      --base $B --pages $P --out out/base
 node tools/lighthouse.mjs --base $B --pages $P --out out/base
+node tools/inventory.mjs  --base $B --pages $P --out out/inv
 ```
 
 Page names map to `<base><name>.html` (`index` → `index.html`).
@@ -30,8 +33,10 @@ Page names map to `<base><name>.html` (`index` → `index.html`).
 
 | Tool | Checks | RGAA |
 |---|---|---|
-| `tools/audit.mjs` | axe-core, HTML_CodeSniffer (WCAG2AA), IBM Equal Access (WCAG 2.1), W3C Nu validator on the generated DOM; Chrome or Firefox, any width | many; 8.2 |
-| `tools/contrast.mjs` | text contrast measured on rendered pixels (text over images, gradients, glass), occlusion-aware | 3.2 |
+| `tools/audit.mjs` | axe-core, HTML_CodeSniffer (WCAG2AA), IBM Equal Access (WCAG 2.1), W3C Nu validator on the generated DOM, Chrome DevTools Issues; Chrome or Firefox, any width | many; 8.2 |
+| `tools/contrast.mjs` | text contrast measured on rendered pixels (text over images, gradients, glass, placeholders), occlusion-aware; `--states 1` measures every opened state (menus, dialogs, tabs, players, form errors, details, shortcuts) | 3.2 |
+| `tools/nontext.mjs` | non-text contrast on rendered pixels: icon-only controls and form field edges | 3.3 |
+| `tools/inventory.mjs` | per-page dump of everything a person must judge (alternatives, link names and pairs, headings, landmarks, languages, fields, media, tables, new windows) | 1, 6, 8, 9, 11, 12, 13 (relevance) |
 | `tools/keyboard.mjs` | Tab walk with no mouse: reachability, traps, focus visible on pixels, focus contrast, focus hidden under overlays, positive tabindex, mouse-only lookalikes; `--forced 1` for contrast themes | 7.3, 10.7, 12.8, 12.9 |
 | `tools/modes.mjs` | 320 px reflow, 200 % zoom, text spacing, forced colours dark/light, CSS off, motion frame meter | 10.2, 10.4, 10.11, 10.12, 13.8 |
 | `tools/lighthouse.mjs` | Lighthouse accessibility category, phone and desktop | signal only |

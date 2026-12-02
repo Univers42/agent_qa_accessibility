@@ -1,7 +1,7 @@
 // Keyboard-only scenarios for every interactive module of the ASAP concept site. No mouse call anywhere:
 // only page.keyboard, page.goto and reads of the DOM. Each test names the RGAA criteria it backs.
 //
-//   A11Y_BASE=http://localhost:4400/site/ node --test tools/a11y/tests/
+//   A11Y_BASE=http://localhost:4400/site/ node --test --test-concurrency=1 "tools/a11y/tests/*.test.mjs"
 //
 // Needs the site served (see tools/a11y/README.md) and Chrome at CHROME_PATH (default /bin/google-chrome).
 import { test, before, after } from 'node:test';

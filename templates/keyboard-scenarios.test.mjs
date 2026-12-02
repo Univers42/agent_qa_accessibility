@@ -1,7 +1,7 @@
 // Template: keyboard-only scenarios for a new site. Copy to tests/, set PAGES, then add one test per widget
 // (menus, dialogs, tabs, carousels, players, forms) using only page.keyboard. See examples/ for a full suite.
 //
-//   A11Y_BASE=http://127.0.0.1:4400/ node --test --test-concurrency=1 tests/
+//   A11Y_BASE=http://127.0.0.1:4400/ node --test --test-concurrency=1 "tests/*.test.mjs"   (a glob: Node 24 reads a bare directory as a module)
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';

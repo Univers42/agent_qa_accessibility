@@ -3,12 +3,14 @@
 Source: https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/ (106 criteria). Status per criterion
 and page: C (conforme), NC (non conforme), NA (non applicable). Rate = C / (C + NC) over criteria; a criterion is
 NC if it fails on any page of the sample. Levels A and AA only (AAA criteria are optional, see the AAA list).
+The criterion texts and levels in `templates/audit-grid.csv` are quoted from RGAA 4.1.2 (DINUM, Licence Ouverte /
+Open Licence Etalab 2.0). Status AT = code and tools pass, the screen-reader restitution test is owed.
 
 | # | Theme | What it asks (short) | Automated help | Stays manual |
 |---|---|---|---|---|
-| 1 | Images | alternative present (1.1), decorative ignored (1.2), alternative relevant (1.3), captcha (1.4-1.5), long descriptions (1.6-1.7), text in images (1.8), captions (1.9) | audit.mjs (missing alt, role=img names) | relevance of every alternative |
+| 1 | Images | alternative present (1.1), decorative ignored (1.2), alternative relevant (1.3), captcha (1.4-1.5), long descriptions (1.6-1.7), text in images (1.8), captions (1.9) | audit.mjs (missing alt, role=img names), inventory.mjs (every image and its alternative) | relevance of every alternative |
 | 2 | Frames | iframe title, relevant | audit.mjs | relevance |
-| 3 | Colours | info not by colour alone (3.1), text contrast 4.5/3 (3.2), UI and graphics contrast 3:1 (3.3) | contrast.mjs (pixels), keyboard.mjs (focus ring contrast), modes.mjs forced colours | colour-only meaning |
+| 3 | Colours | info not by colour alone (3.1), text contrast 4.5/3 (3.2), UI and graphics contrast 3:1 (3.3) | contrast.mjs (pixels, --states 1 for opened states), nontext.mjs (icons, field edges), keyboard.mjs (focus ring contrast), modes.mjs forced colours | colour-only meaning |
 | 4 | Media | transcript (4.1), captions (4.3), audio description (4.5), identification (4.7), controls by keyboard (4.11), no autoplay sound (4.10), alternatives for non-temporal media | examples tests (players), tools/tts | relevance of transcripts and descriptions |
 | 5 | Tables | data tables have caption/headers/scope, layout tables linearise | audit.mjs (HTMLCS, IBM) | caption relevance |
 | 6 | Links | explicit link text with context (6.1), no empty link (6.2) | audit.mjs | relevance |
