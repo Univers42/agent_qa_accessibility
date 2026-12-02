@@ -83,7 +83,12 @@ Keep every JSON. A fix without a before/after number did not happen.
   `scroll-padding-top/bottom` (WCAG C43) keeps focused things out from under fixed headers and docked widgets.
 - Motion (13.8): a visible "Pause animations" control in the header + `prefers-reduced-motion`; set the state in
   `<head>` before paint; `html.still *` does NOT match `<html>` itself: also stop `scroll-behavior: smooth` there.
-  Loops (carets, cues) stop by themselves within 5 s. Canvas/WebGL loops must stop drawing (measure with modes.mjs).
+  Loops (carets, cues) stop by themselves within 5 s. Canvas/WebGL loops must stop drawing: in still mode, render
+  only for ~2.5 s after a scroll, pointer or key event, then skip frames. Prove it with modes.mjs `pixelsChanged`
+  (two screenshots 2 s apart must be identical); a requestAnimationFrame count alone cannot tell idle from moving.
+- Forced colours (Windows contrast themes): box-shadow rings, background-image icons and mask-image fades vanish
+  or hide controls. In `@media (forced-colors: active)` give icon buttons a `ButtonText` border, disabled ones
+  `GrayText` at full opacity, drop masks, and use `Highlight` for focus. Check with modes.mjs and keyboard.mjs --forced 1.
 - Forms (11.x): visible label next to the field; hidden label needs a `title` or adjacent visible text (11.1.3);
   errors with `role="alert"` that name the field and give an example; `aria-invalid`; focus back on the field.
 - Widgets (7.1): tabs with arrows/Home/End and roving tabindex; menus with Escape back to the trigger; modal
@@ -93,6 +98,10 @@ Keep every JSON. A fix without a before/after number did not happen.
   list; render the described MP4 with `tools/tts` (Piper TTS in Docker, video stream copied, speech placed on cue
   times; check with ffmpeg `silencedetect` that speech starts on the cues). Offer it next to the video and as a
   toggle in the player. Never autoplay with sound.
+- Fixed overlays: a docked widget with `pointer-events: none` is invisible to `elementFromPoint` but still hides
+  focused controls and text. Both contrast.mjs and keyboard.mjs account for it; fix with `scroll-padding`.
+- Phone header: every control added to a header (a pause button, say) must still fit at 320 px; move secondary
+  actions into the menu sheet below 400 px and re-run the reflow check.
 - Structure: one `h1`, no skipped levels for real headings, landmarks used for what they are (`nav` only for
   navigation), a site map page and a second navigation system (12.1), a skip link first in the tab order (12.7).
 - No presentational `b/i/u` (8.9); no empty headings/buttons even when filled by script later (give default text).

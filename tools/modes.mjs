@@ -12,8 +12,8 @@
 //          (an icon button painted with background images or box-shadows alone disappears). Screenshots for review.
 // cssoff   style sheets off: text that only exists in CSS (::before / ::after content) is listed, because it vanishes
 //          for people who replace the site's styles (RGAA 10.2); a screenshot of the unstyled page is saved (10.3).
-// motion   frames painted per second by script (requestAnimationFrame) and running CSS animations, with motion
-//          allowed and in still mode. Still mode must bring both to zero after the first seconds (RGAA 13.8).
+// motion   pixels that change on screen by themselves (two screenshots 2 s apart, three places), plus script frame
+//          requests and running CSS animations, with motion allowed and in still mode. Still mode: 0 pixels (RGAA 13.8).
 // Results: DIR/modes.json, screenshots in DIR/shots/. Exit code 0 always; read the table.
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -166,6 +166,16 @@ for (const p of pages) {
         const videos = [...document.querySelectorAll('video')].filter(v => !v.paused).length;
         return { scriptFramesPerSecond: fps, runningAnimations: [...new Set(anims)].slice(0, 20), runningCount: anims.length, playingVideos: videos, still: document.documentElement.classList.contains('still') };
       });
+      // What a person sees: pixels that change between two screenshots 2 s apart, 3 s after scrolling to a third
+      // of the page, at three places. In still mode this must be 0 (frames requested by an idle loop do not count).
+      m.pixelsChanged = [];
+      const total = await page.evaluate(() => document.documentElement.scrollHeight);
+      for (const f of [0, 0.4, 0.8]) {
+        await page.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), Math.round(total * f)); await page.waitForTimeout(3000);
+        const a = PNG.sync.read(await page.screenshot()); await page.waitForTimeout(2000); const c = PNG.sync.read(await page.screenshot());
+        let n = 0; for (let i = 0; i < a.data.length; i += 4) if (Math.abs(a.data[i] - c.data[i]) + Math.abs(a.data[i + 1] - c.data[i + 1]) + Math.abs(a.data[i + 2] - c.data[i + 2]) > 30) n++;
+        m.pixelsChanged.push(n);
+      }
       r.motion[still ? 'still' : 'moving'] = m;
       await page.context().close();
     }
@@ -173,7 +183,7 @@ for (const p of pages) {
 }
 await browser.close();
 writeFileSync(join(out, 'modes.json'), JSON.stringify(report, null, 1));
-console.log('page            reflow320 zoom200 clip200 spacing(1440/390) forced(dark/light) css-only-text  motion fps/anims -> still fps/anims');
+console.log('page            reflow320 zoom200 clip200 spacing(1440/390) forced(dark/light) css-only-text  motion: pixels changing in 2 s -> still mode');
 for (const [p, r] of Object.entries(report.pages)) {
   const c = [
     r.reflow ? (r.reflow.pageScroll ? 'FAIL' : 'ok') + `(${r.reflow.sticking.length})` : '-',
@@ -182,6 +192,6 @@ for (const [p, r] of Object.entries(report.pages)) {
     r.spacing ? `${r.spacing[1440].newlyClipped.length}/${r.spacing[390].newlyClipped.length}` : '-',
     r.forced ? `${r.forced.dark.invisibleControls.length}/${r.forced.light.invisibleControls.length}` : '-',
     r.cssoff ? String(r.cssoff.cssOnlyText.length) : '-',
-    r.motion ? `${r.motion.moving.scriptFramesPerSecond}/${r.motion.moving.runningCount} -> ${r.motion.still.scriptFramesPerSecond}/${r.motion.still.runningCount}` : '-'];
+    r.motion ? `${r.motion.moving.pixelsChanged.join('+')}px -> still ${r.motion.still.pixelsChanged.join('+')}px (rAF ${r.motion.still.scriptFramesPerSecond}/s)` : '-'];
   console.log(p.padEnd(16) + c.map((v, i) => v.padEnd([10, 8, 8, 18, 19, 15, 0][i])).join(''));
 }
