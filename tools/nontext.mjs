@@ -45,9 +45,19 @@ for (const p of pages) {
   await page.waitForTimeout(1200);
   const total = await page.evaluate(() => document.documentElement.scrollHeight);
   const seen = new Map();
-  for (let y = 0; y < total; y += Math.round(H * 0.85)) {
-    await page.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), y);
-    await page.waitForTimeout(150);
+  // Pass 1 scrolls the page in steps; pass 2 centres each field no step could measure uncovered (a fixed header or a
+  // floating character can sit on it at every step) and measures it there.
+  const steps = [];
+  for (let y = 0; y < total; y += Math.round(H * 0.85)) steps.push({ y });
+  const fieldCount = await page.evaluate(() => document.querySelectorAll('input:not([type=hidden],[type=checkbox],[type=radio]), select, textarea').length);
+  for (let i = 0; i < fieldCount; i++) steps.push({ field: i, late: true });
+  for (const st of steps) {
+    if (st.late) {
+      const sel = await page.evaluate(i => { const el = document.querySelectorAll('input:not([type=hidden],[type=checkbox],[type=radio]), select, textarea')[i]; if (!el || !el.getClientRects().length) return null; el.scrollIntoView({ block: 'center', behavior: 'instant' }); const s = []; for (let n = el; n && n.nodeType === 1 && s.length < 4; n = n.parentElement) s.unshift(n.tagName.toLowerCase() + (n.id ? '#' + n.id : n.classList.length ? '.' + [...n.classList].slice(0, 2).join('.') : '')); return s.join(' > '); }, st.field);
+      if (!sel || seen.has('field|' + sel)) continue;
+    } else await page.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), st.y);
+    const y = await page.evaluate(() => Math.round(scrollY));
+    await page.waitForTimeout(st.late ? 600 : 150);
     const c = await page.evaluate(() => {
       const vw = innerWidth, vh = innerHeight, res = { icons: [], fields: [] };
       const path = el => { const s = []; for (let n = el; n && n.nodeType === 1 && s.length < 4; n = n.parentElement) s.unshift(n.tagName.toLowerCase() + (n.id ? '#' + n.id : n.classList.length ? '.' + [...n.classList].slice(0, 2).join('.') : '')); return s.join(' > '); };
@@ -72,6 +82,10 @@ for (const p of pages) {
         if (!n) n = el;
         const b = box(n.getBoundingClientRect());
         if (b[0] < 4 || b[1] < 4 || b[2] > vw - 4 || b[3] > vh - 4 || !top(el, ...[(b[0] + b[2]) / 2, (b[1] + b[3]) / 2])) return;
+        // Part of the edge covered (fixed header, floating character): this scroll step would measure the cover, not
+        // the field. Skip it; the field is measured at a step where its edges and their outside are uncovered.
+        const xm = (b[0] + b[2]) / 2, ym = (b[1] + b[3]) / 2;
+        if ([[xm, b[1] + 2], [xm, b[3] - 3], [xm, b[1] - 4], [xm, b[3] + 3], [b[0] + 2, ym], [b[2] - 3, ym]].some(([x, y]) => !top(n, x, y))) return;
         res.fields.push({ sel: path(el), drawnBy: path(n), name: el.labels?.[0]?.textContent.trim() || el.getAttribute('aria-label') || el.name, rect: b, radius: Math.min(parseFloat(getComputedStyle(n).borderTopLeftRadius) || 0, (b[3] - b[1]) / 2, (b[2] - b[0]) / 2) });
       });
       return res;
