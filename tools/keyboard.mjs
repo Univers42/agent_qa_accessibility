@@ -91,7 +91,7 @@ function focusInfo() {
   if (!covered) for (const n of document.querySelectorAll('body *')) {
     if (n === el || n.contains(el) || el.contains(n)) continue;
     const c = getComputedStyle(n);
-    if ((c.position !== 'fixed' && c.position !== 'sticky') || c.visibility !== 'visible' || c.display === 'none' || +c.opacity < 0.05) continue;
+    if (c.pointerEvents !== 'none' || (c.position !== 'fixed' && c.position !== 'sticky') || c.visibility !== 'visible' || c.display === 'none' || +c.opacity < 0.05) continue;
     const o = n.getBoundingClientRect(); if (o.width * o.height > vw * vh * 0.5) continue;
     const ix = Math.max(0, Math.min(r.right, o.right) - Math.max(r.left, o.left)), iy = Math.max(0, Math.min(r.bottom, o.bottom) - Math.max(r.top, o.top));
     if (ix * iy >= 0.5 * r.width * r.height) { covered = true; coverPath = String(n.className).slice(0, 40); break; }
